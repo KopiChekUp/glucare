@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// API key Groq TIDAK disimpan di aplikasi. Key disimpan sebagai secret
 /// `GROQ_API_KEY` di Supabase (Edge Functions → Secrets), lalu function
 /// `supabase/functions/groq-chat` yang meneruskan permintaan ke Groq
-/// (model llama-3.3-70b-versatile). Hanya user yang sudah login yang
+/// (model openai/gpt-oss-120b). Hanya user yang sudah login yang
 /// bisa memanggilnya.
 class AiConfig {
   static const String functionName = 'groq-chat';

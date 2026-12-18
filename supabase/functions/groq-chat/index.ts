@@ -4,7 +4,8 @@
 // Hanya user yang sudah login yang bisa memanggil (token dicek ke Supabase Auth).
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "llama-3.3-70b-versatile";
+// llama-3.3-70b-versatile dimatikan Groq (16 Agustus 2026) untuk akun free/developer.
+const MODEL = "openai/gpt-oss-120b";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -50,7 +51,9 @@ Deno.serve(async (req) => {
     model: MODEL,
     messages,
     temperature: typeof input.temperature === "number" ? input.temperature : 0.7,
-    max_tokens: Math.min(typeof input.max_tokens === "number" ? input.max_tokens : 1024, 2048),
+    // gpt-oss adalah model reasoning: token "berpikir" ikut dihitung, jadi beri ruang tambahan.
+    max_tokens: Math.min((typeof input.max_tokens === "number" ? input.max_tokens : 1024) + 1024, 4096),
+    reasoning_effort: "low",
   };
   if (input.response_format) payload.response_format = input.response_format;
 
@@ -61,6 +64,7 @@ Deno.serve(async (req) => {
   });
 
   const text = await res.text();
+  if (!res.ok) console.error("Groq error", res.status, text.slice(0, 500));
   return new Response(text, {
     status: res.status,
     headers: { ...cors, "Content-Type": "application/json" },

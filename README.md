@@ -31,7 +31,7 @@ GluCare adalah aplikasi mobile (Flutter + Supabase) untuk membantu penderita dia
 |---|---|
 | Aplikasi | Flutter (Dart ≥ 3.0) |
 | Backend | Supabase (Auth, Postgres + RLS, Storage, Realtime) |
-| AI | Groq API (`llama-3.3-70b-versatile`) lewat Supabase Edge Function |
+| AI | Groq API (`openai/gpt-oss-120b`) lewat Supabase Edge Function |
 | Grafik | fl_chart |
 | PDF | pdf + printing |
 | Tes | bdd_widget_test (Gherkin) |
