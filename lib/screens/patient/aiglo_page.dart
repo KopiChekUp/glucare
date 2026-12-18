@@ -4,8 +4,6 @@ import 'package:glucosee/theme/app_theme.dart';
 import 'package:glucosee/services/auth_service.dart';
 import 'package:glucosee/services/patient_service.dart';
 import 'package:glucosee/services/ai_config.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 class AiGloPage extends StatefulWidget {
   const AiGloPage({super.key});
@@ -40,21 +38,6 @@ class _AiGloPageState extends State<AiGloPage> {
       _ctrl.clear();
     });
     _scrollToBottom();
-
-    if (!AiConfig.isConfigured) {
-      if (!mounted) return;
-      setState(() {
-        _messages.add(_Message(
-          text: 'AiGlo belum aktif. Admin/developer aplikasi perlu memasukkan '
-              'API key Groq gratis di lib/services/ai_config.dart terlebih dahulu '
-              '(lihat komentar di file tersebut untuk caranya). 🙏',
-          isUser: false,
-          time: DateTime.now(),
-        ));
-        _loading = false;
-      });
-      return;
-    }
 
     try {
       final user = AuthService.currentUser;
@@ -134,53 +117,7 @@ Panduan:
       {'role': 'user', 'content': userMessage},
     ];
 
-    final body = jsonEncode({
-      'model': AiConfig.groqModel,
-      'messages': messages,
-      'temperature': 0.7,
-      'max_tokens': 800,
-    });
-
-    const maxAttempts = 3;
-    http.Response? lastResponse;
-
-    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-      final response = await http.post(
-        Uri.parse(AiConfig.groqEndpoint),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${AiConfig.groqApiKey}',
-        },
-        body: body,
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final choices = data['choices'] as List?;
-        if (choices == null || choices.isEmpty) {
-          throw Exception('Tidak ada respons dari AiGlo');
-        }
-        final content = choices[0]['message']?['content'] as String?;
-        if (content == null || content.trim().isEmpty) {
-          throw Exception('Respons AiGlo kosong');
-        }
-        return content.trim();
-      }
-
-      lastResponse = response;
-      debugPrint('AiGlo (Groq) API error ${response.statusCode} (percobaan $attempt/$maxAttempts): ${response.body}');
-
-      // 503 (server sibuk) & 429 (rate limit) bersifat sementara → retry.
-      final isRetryable = response.statusCode == 503 || response.statusCode == 429;
-      if (!isRetryable || attempt == maxAttempts) break;
-
-      await Future.delayed(Duration(milliseconds: 800 * attempt));
-    }
-
-    if (lastResponse != null && (lastResponse.statusCode == 503 || lastResponse.statusCode == 429)) {
-      throw Exception('AiGlo lagi sibuk, coba lagi sebentar ya 🙏');
-    }
-    throw Exception('Status ${lastResponse?.statusCode}');
+    return AiConfig.chat(messages: messages, temperature: 0.7, maxTokens: 800);
   }
 
   void _scrollToBottom() {

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:glucosee/services/ai_config.dart';
 import 'package:glucosee/services/auth_service.dart';
 import 'package:glucosee/services/supabase_config.dart';
@@ -72,10 +71,6 @@ class FoodLogService {
   /// Minta AiGlo (Groq) memperkirakan total karbohidrat dari deskripsi
   /// makanan bebas, misal "nasi setengah piring, tempe 2, sayur lodeh".
   static Future<CarbEstimate> estimateCarbsWithAi(String description) async {
-    if (!AiConfig.isConfigured) {
-      throw Exception('API key AiGlo belum diisi di file .env (GROQ_API_KEY).');
-    }
-
     const systemPrompt =
         'Kamu ahli gizi untuk penyandang diabetes di Indonesia. Perkirakan TOTAL '
         'karbohidrat (gram) dari makanan/minuman yang dideskripsikan pengguna, '
@@ -84,48 +79,23 @@ class FoodLogService {
         'maksimal 2 kalimat, Bahasa Indonesia>"}. Kalau teks bukan makanan, balas '
         '{"carbs_g": 0, "keterangan": "Bukan makanan"}.';
 
-    final body = jsonEncode({
-      'model': AiConfig.groqModel,
-      'temperature': 0.2,
-      'max_tokens': 300,
-      'response_format': {'type': 'json_object'},
-      'messages': [
+    final content = await AiConfig.chat(
+      messages: [
         {'role': 'system', 'content': systemPrompt},
         {'role': 'user', 'content': description},
       ],
-    });
-
-    http.Response? last;
-    for (var attempt = 1; attempt <= 3; attempt++) {
-      final res = await http.post(
-        Uri.parse(AiConfig.groqEndpoint),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${AiConfig.groqApiKey}',
-        },
-        body: body,
-      );
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        final content = data['choices']?[0]?['message']?['content'] as String?;
-        if (content == null) throw Exception('Respons AiGlo kosong');
-        final parsed = jsonDecode(content) as Map<String, dynamic>;
-        final carbs = (parsed['carbs_g'] as num?)?.toDouble();
-        if (carbs == null || carbs < 0) {
-          throw Exception('AiGlo tidak bisa memperkirakan karbohidratnya');
-        }
-        return CarbEstimate(
-          double.parse(carbs.toStringAsFixed(1)),
-          (parsed['keterangan'] as String?) ?? '',
-        );
-      }
-      last = res;
-      if (res.statusCode != 429 && res.statusCode != 503) break;
-      await Future.delayed(Duration(milliseconds: 800 * attempt));
+      temperature: 0.2,
+      maxTokens: 300,
+      jsonMode: true,
+    );
+    final parsed = jsonDecode(content) as Map<String, dynamic>;
+    final carbs = (parsed['carbs_g'] as num?)?.toDouble();
+    if (carbs == null || carbs < 0) {
+      throw Exception('AiGlo tidak bisa memperkirakan karbohidratnya');
     }
-    if (last != null && (last.statusCode == 429 || last.statusCode == 503)) {
-      throw Exception('AiGlo lagi sibuk, coba lagi sebentar ya');
-    }
-    throw Exception('Gagal menghubungi AiGlo (status ${last?.statusCode})');
+    return CarbEstimate(
+      double.parse(carbs.toStringAsFixed(1)),
+      (parsed['keterangan'] as String?) ?? '',
+    );
   }
 }

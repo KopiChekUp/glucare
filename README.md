@@ -31,7 +31,7 @@ GluCare adalah aplikasi mobile (Flutter + Supabase) untuk membantu penderita dia
 |---|---|
 | Aplikasi | Flutter (Dart ≥ 3.0) |
 | Backend | Supabase (Auth, Postgres + RLS, Storage, Realtime) |
-| AI | Groq API (`llama-3.3-70b-versatile`) |
+| AI | Groq API (`llama-3.3-70b-versatile`) lewat Supabase Edge Function |
 | Grafik | fl_chart |
 | PDF | pdf + printing |
 | Tes | bdd_widget_test (Gherkin) |
@@ -58,12 +58,13 @@ flutter pub get
 
 > Jangan pernah menaruh **secret key** Supabase di aplikasi. Cukup publishable key.
 
-### 4. Isi file `.env`
-Salin `.env.example` jadi `.env`, lalu isi API key Groq:
-```env
-GROQ_API_KEY=gsk_xxxxxxxxxxxx
-```
-File `.env` sudah ada di `.gitignore`, jadi tidak ikut ter-commit.
+### 4. Aktifkan AiGlo (Edge Function Groq)
+API key Groq **tidak** disimpan di aplikasi. Aplikasi memanggil Supabase Edge Function `groq-chat`, lalu function itu yang memanggil Groq dengan key yang disimpan sebagai secret di server. Function hanya melayani user yang sudah login.
+
+1. Di Supabase, buka **Edge Functions → Deploy a new function → Via Editor**, beri nama `groq-chat`, lalu tempel isi `supabase/functions/groq-chat/index.ts` dan deploy.
+   (Atau pakai CLI: `npx supabase functions deploy groq-chat --project-ref <ref>`.)
+2. Di pengaturan function, matikan **Verify JWT with legacy secret** (login sudah dicek di kode function).
+3. Buka **Edge Functions → Secrets**, tambahkan `GROQ_API_KEY` dengan API key dari [console.groq.com](https://console.groq.com/keys).
 
 ### 5. Jalankan aplikasi
 ```bash
