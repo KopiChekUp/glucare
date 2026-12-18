@@ -46,10 +46,18 @@ Deno.serve(async (req) => {
     return json({ error: "messages tidak valid" }, 400);
   }
 
+  // Aplikasi menampilkan teks polos, jadi minta model tidak memakai Markdown.
+  const plainText = {
+    role: "system",
+    content:
+      "Tulis jawaban sebagai teks biasa tanpa format Markdown: jangan pakai #, **, tabel, atau blok kode. " +
+      "Untuk daftar, gunakan tanda • atau angka di awal baris. Jawab ringkas, maksimal sekitar 200 kata.",
+  };
+
   // Model dikunci di server; klien hanya boleh atur beberapa parameter.
   const payload: Record<string, unknown> = {
     model: MODEL,
-    messages,
+    messages: [plainText, ...messages],
     temperature: typeof input.temperature === "number" ? input.temperature : 0.7,
     // gpt-oss adalah model reasoning: token "berpikir" ikut dihitung, jadi beri ruang tambahan.
     max_tokens: Math.min((typeof input.max_tokens === "number" ? input.max_tokens : 1024) + 1024, 4096),
